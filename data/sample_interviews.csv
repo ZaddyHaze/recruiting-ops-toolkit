@@ -1,0 +1,13 @@
+session_id,candidate_name,role,interviewer,interviewer_team,interviewer_tz,candidate_tz,start_utc,duration_mins,interview_type,is_shadow_eligible,backup_interviewer
+INT-01,Gavin Brooks,ML Compiler Engineer,Dr. Aris Thorne,Compilers,America/Los_Angeles,America/Los_Angeles,2026-12-10T17:00:00Z,60,Compiler Architecture,true,Linnea Park
+INT-02,Gavin Brooks,ML Compiler Engineer,Mei-Hua Tsai,Silicon Systems,Asia/Taipei,America/Los_Angeles,2026-12-11T01:00:00Z,45,Hardware-Software Co-Design,false,David Osei
+INT-03,Gavin Brooks,ML Compiler Engineer,David Osei,Compilers,America/New_York,America/Los_Angeles,2026-12-10T19:15:00Z,60,Live C++ / IR Coding,true,Linnea Park
+INT-04,Gavin Brooks,ML Compiler Engineer,Sonia Kapoor,Engineering Leadership,America/Los_Angeles,America/Los_Angeles,2026-12-10T20:30:00Z,45,Hiring Manager Deep Dive,false,
+INT-05,Lucas Meyer,Hardware Bring-Up Engineer,Dr. Aris Thorne,Compilers,America/Los_Angeles,America/Denver,2026-12-11T17:00:00Z,60,Systems Integration,true,Linnea Park
+INT-06,Lucas Meyer,Hardware Bring-Up Engineer,Mei-Hua Tsai,Silicon Systems,Asia/Taipei,America/Denver,2026-12-11T01:30:00Z,60,Board Bring-Up Lab,true,Rohan Iyer
+INT-07,Lucas Meyer,Hardware Bring-Up Engineer,Rohan Iyer,Silicon Systems,Asia/Singapore,America/Denver,2026-12-11T02:45:00Z,45,Verification & Telemetry,false,Mei-Hua Tsai
+INT-08,Noah Lindqvist,Compiler Optimization Engineer,Dr. Aris Thorne,Compilers,America/Los_Angeles,America/Los_Angeles,2026-12-11T19:00:00Z,60,Graph Lowering Screen,true,Linnea Park
+INT-09,Rachel Kim,RTL Design Engineer,Dr. Aris Thorne,Compilers,America/Los_Angeles,America/Los_Angeles,2026-12-12T18:00:00Z,60,Microarchitecture Review,false,David Osei
+INT-10,Omar Farooq,Distributed Training Engineer,Dr. Aris Thorne,Compilers,America/Los_Angeles,America/Los_Angeles,2026-12-12T20:00:00Z,60,Collectives & Performance,true,Linnea Park
+INT-11,Bianca Rossi,Executive Operations Partner,Sonia Kapoor,Engineering Leadership,America/Los_Angeles,America/New_York,2026-12-11T18:00:00Z,45,Stakeholder Alignment,false,
+INT-12,Tessa Wright,People Operations Partner,Linnea Park,Compilers,America/Los_Angeles,America/Los_Angeles,2026-12-12T17:00:00Z,45,Cross-Functional Ops,true,David Osei

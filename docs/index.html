@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recruiting Operations Workbench — Travis Hergenreder</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #263247;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --crit: #f87171;
+      --fraud: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .title h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .title p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #082f49; border-color: transparent; font-weight: 600; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      background: transparent; border: none; color: var(--muted); padding: 10px 14px;
+      cursor: pointer; font-size: 13px; font-weight: 600; border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    h2 { margin: 0 0 12px; font-size: 15px; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .bar-track { height: 9px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .pill-CRITICAL { background: rgba(248,113,113,0.18); color: var(--crit); }
+    .pill-FRAUD_FLAG { background: rgba(192,132,252,0.18); color: var(--fraud); }
+    .pill-WARNING { background: rgba(251,191,36,0.18); color: var(--warn); }
+    .pill-HYGIENE { background: rgba(56,189,248,0.18); color: var(--accent); }
+    .pill-OVERLOADED { background: rgba(248,113,113,0.18); color: var(--crit); }
+    .pill-NEAR_CAP { background: rgba(251,191,36,0.18); color: var(--warn); }
+    .pill-HEALTHY { background: rgba(52,211,153,0.18); color: var(--ok); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .finding {
+      border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .finding-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .finding-detail { font-size: 13px; color: var(--text); margin-bottom: 4px; }
+    .finding-action { font-size: 12px; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .table-wrap { overflow-x: auto; }
+    pre {
+      background: #070c18; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+    }
+    select, input[type="range"] {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 13px;
+    }
+    .hidden { display: none; }
+    .rec-box {
+      background: var(--accent-soft); border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 13px;
+    }
+    footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Recruiting Operations Workbench</h1>
+        <p>ATS Hygiene &amp; SLA Auditor · Funnel Analytics · Multi-TZ Load Balancer · Weekly Digest Engine</p>
+      </div>
+      <div class="controls">
+        <label class="btn" for="csvUpload">Upload ATS CSV</label>
+        <input id="csvUpload" type="file" accept=".csv" class="hidden" />
+        <button id="resetSample" class="btn">Load Scale-Up Dataset (28)</button>
+        <button id="copyDigestTop" class="btn btn-primary">Copy Weekly Digest</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview">1. Overview &amp; Funnel</button>
+      <button class="tab" data-tab="audit">2. SLA, Hygiene &amp; Fraud Triage</button>
+      <button class="tab" data-tab="load">3. Interviewer Load &amp; Multi-TZ Loop</button>
+      <button class="tab" data-tab="digest">4. Weekly Digest &amp; Itinerary</button>
+    </nav>
+
+    <section id="tab-overview">
+      <div id="kpiGrid" class="kpi-grid"></div>
+      <div class="two-col">
+        <div class="card">
+          <h2>Stage Pass-Through Funnel</h2>
+          <div id="funnelBars"></div>
+        </div>
+        <div class="card">
+          <h2>Source Quality &amp; Hire Conversion</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Source</th><th>Apps</th><th>Onsite</th><th>Hires</th><th>Conv %</th></tr></thead>
+              <tbody id="sourceBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-audit" class="hidden">
+      <div class="card">
+        <div class="filters">
+          <strong style="margin-right:6px;">Filter Severity:</strong>
+          <button class="btn filter-btn btn-primary" data-sev="ALL">All</button>
+          <button class="btn filter-btn" data-sev="CRITICAL">Critical SLA</button>
+          <button class="btn filter-btn" data-sev="FRAUD_FLAG">Fraud Flags</button>
+          <button class="btn filter-btn" data-sev="WARNING">Warnings</button>
+          <button class="btn filter-btn" data-sev="HYGIENE">ATS Hygiene</button>
+        </div>
+        <div id="findingsList"></div>
+      </div>
+    </section>
+
+    <section id="tab-load" class="hidden">
+      <div class="two-col">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h2 style="margin:0;">Weekly Interviewer Load</h2>
+            <label style="font-size:12px;color:var(--muted);">Cap: <strong id="capVal">4.0h</strong>
+              <input id="capSlider" type="range" min="2" max="6" step="0.5" value="4" style="vertical-align:middle;margin-left:6px;" />
+            </label>
+          </div>
+          <div id="loadBars"></div>
+          <div id="rebalanceBox" class="rec-box"></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h2 style="margin:0;">Multi-Time-Zone Loop Converter</h2>
+            <select id="candSelect"></select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Candidate Local</th><th>Session</th><th>Interviewer Local</th><th>Backup</th></tr></thead>
+              <tbody id="itineraryTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-digest" class="hidden">
+      <div class="two-col">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;">#recruiting-ops Weekly Digest</h2>
+            <button id="copyDigestBtn" class="btn btn-primary">Copy Markdown</button>
+          </div>
+          <pre id="digestOutput"></pre>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;">Candidate Interview Itinerary</h2>
+            <button id="copyItinBtn" class="btn">Copy Itinerary</button>
+          </div>
+          <pre id="itinOutput"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Built by Travis Hergenreder · Zero-dependency client-side ATS workbench (Ashby / Greenhouse / Workday CSV compatible)</span>
+      <span id="datasetLabel">Dataset: Scale-Up Sample (Snapshot 2026-12-08 22:00 UTC)</span>
+    </footer>
+  </div>
+
+  <script>
+    const REF_NOW = new Date("2026-12-08T22:00:00Z");
+    const STAGES = ["Application", "Recruiter Screen", "Technical Screen", "Onsite Loop", "Debrief", "Offer", "Accepted", "Started"];
+    const PASSIVE_TOKENS = ["outbound", "linkedin", "x-ray", "sourced", "passive", "referral"];
+    const US_TOKENS = [", co", ", ca", ", ny", ", tx", ", wa", "denver", "mountain view", "san francisco", "san jose", "seattle", "austin", "new york", "chicago", "palo alto", "sunnyvale"];
+
+    const SAMPLE_CSV = `candidate_id,candidate_name,email,phone,role,department,stage,status,source,recruiter,applied_at,stage_entered_at,last_interview_at,scorecard_submitted,scheduled_interview,offer_extended_at,offer_accepted,started_day_one,preboarding_complete,resume_hash,candidate_location,ip_country,time_to_schedule_hrs
+CAND-1001,Elena Rostova,elena.rostova@example.com,415-555-0101,ML Compiler Engineer,Engineering,Started,Hired,Outbound LinkedIn,Maya Lin,2026-11-10T16:00:00Z,2026-12-01T16:00:00Z,2026-11-18T20:00:00Z,true,false,2026-11-22T18:00:00Z,true,true,true,h_9101a,San Jose CA,US,8.5
+CAND-1002,Marcus Vance,m.vance@example.com,303-555-0102,RTL Design Engineer,Silicon,Started,Hired,Employee Referral,Maya Lin,2026-11-08T15:00:00Z,2026-12-01T16:00:00Z,2026-11-17T19:00:00Z,true,false,2026-11-21T17:00:00Z,true,true,true,h_9102b,Denver CO,US,6.0
+CAND-1003,Priya Natarajan,priya.n@example.com,650-555-0103,Systems Infrastructure Engineer,Engineering,Started,Hired,Outbound X-Ray,Devon Brooks,2026-11-11T17:00:00Z,2026-12-02T16:00:00Z,2026-11-19T18:00:00Z,true,false,2026-11-24T20:00:00Z,true,true,true,h_9103c,Mountain View CA,US,11.0
+CAND-1004,Daniel Cho,dcho@example.com,206-555-0104,Verification Engineer,Silicon,Started,Hired,Inbound Career Site,Maya Lin,2026-11-12T18:00:00Z,2026-12-04T16:00:00Z,2026-11-21T18:00:00Z,true,false,2026-11-26T16:00:00Z,true,true,true,h_9104d,Seattle WA,US,14.5
+CAND-1005,Hannah Morales,hmorales@example.com,720-555-0105,Supply Chain Ops Lead,Operations,Started,Hired,Employee Referral,Devon Brooks,2026-11-09T14:00:00Z,2026-12-01T16:00:00Z,2026-11-16T21:00:00Z,true,false,2026-11-20T19:00:00Z,true,true,true,h_9105e,Denver CO,US,9.0
+CAND-1006,Jordan Pierce,jpierce@example.com,512-555-0106,Field Systems Technician,Operations,Started,Hired,Inbound Job Board,Devon Brooks,2026-11-14T15:00:00Z,2026-12-03T16:00:00Z,2026-11-22T17:00:00Z,true,false,2026-11-25T17:00:00Z,true,false,false,h_9106f,Austin TX,US,18.0
+CAND-1007,Wei-Lin Chen,weilin.chen@example.com,408-555-0107,Silicon Packaging Lead,Silicon,Accepted,Active,Outbound LinkedIn,Maya Lin,2026-11-16T16:00:00Z,2026-12-05T14:00:00Z,2026-11-25T18:00:00Z,true,false,2026-11-29T18:00:00Z,true,,false,h_9107g,Taipei Taiwan,TW,10.5
+CAND-1008,Sofia Alvarez,salvarez@example.com,646-555-0108,Technical Program Manager,Operations,Accepted,Active,Inbound Career Site,Devon Brooks,2026-11-18T14:00:00Z,2026-12-07T16:00:00Z,2026-11-29T19:00:00Z,true,false,2026-12-03T17:00:00Z,true,,true,h_9108h,New York NY,US,12.0
+CAND-1009,Liam O'Connor,liam.oc@example.com,415-555-0109,ML Systems Engineer,Engineering,Offer,Rejected,Outbound LinkedIn,Maya Lin,2026-11-12T17:00:00Z,2026-12-01T17:00:00Z,2026-11-23T20:00:00Z,true,false,2026-11-27T18:00:00Z,false,,false,h_9109i,San Francisco CA,US,9.5
+CAND-1010,Aisha Patel,aisha.p@example.com,650-555-0110,Kernel Performance Engineer,Engineering,Offer,Active,Employee Referral,Maya Lin,2026-11-20T16:00:00Z,2026-12-04T15:00:00Z,2026-12-02T20:00:00Z,true,false,2026-12-04T15:00:00Z,,,false,h_9110j,Mountain View CA,US,7.5
+CAND-1011,Kenji Takahashi,ktakahashi@example.com,408-555-0111,Physical Design Engineer,Silicon,Debrief,Active,Outbound X-Ray,Maya Lin,2026-11-22T18:00:00Z,2026-12-05T17:00:00Z,2026-12-05T16:00:00Z,false,false,,,,false,h_9111k,Sunnyvale CA,US,15.0
+CAND-1012,Nadia Benali,nbenali@example.com,303-555-0112,Recruiting Operations Lead,G&A,Onsite Loop,Active,Outbound LinkedIn,Devon Brooks,2026-11-25T15:00:00Z,2026-12-06T12:00:00Z,,false,false,,,,false,h_9112l,Denver CO,US,28.0
+CAND-1013,Gavin Brooks,gbrooks@example.com,650-555-0113,ML Compiler Engineer,Engineering,Onsite Loop,Active,Employee Referral,Maya Lin,2026-11-26T16:00:00Z,2026-12-07T18:00:00Z,,false,true,,,,false,h_9113m,Palo Alto CA,US,11.5
+CAND-1014,Rachel Kim,rkim@example.com,206-555-0114,RTL Design Engineer,Silicon,Technical Screen,Active,Inbound Career Site,Maya Lin,2026-11-29T19:00:00Z,2026-12-06T22:00:00Z,2026-12-06T21:00:00Z,false,false,,,,false,h_9114n,Seattle WA,US,16.0
+CAND-1015,Omar Farooq,ofarooq@example.com,415-555-0115,Distributed Training Engineer,Engineering,Technical Screen,Active,Outbound LinkedIn,,2026-12-01T15:00:00Z,2026-12-06T14:00:00Z,,false,false,,,,false,h_9115o,San Francisco CA,US,31.0
+CAND-1016,Chloe Bennett,cbennett@example.com,720-555-0116,Workplace & Facilities Ops,Operations,Recruiter Screen,Active,,Devon Brooks,2026-12-03T16:00:00Z,2026-12-07T10:00:00Z,,false,false,,,,false,h_9116p,Denver CO,US,26.0
+CAND-1017,Lucas Meyer,lmeyer@example.com,312-555-0117,Hardware Bring-Up Engineer,Silicon,Onsite Loop,Active,Outbound X-Ray,Maya Lin,2026-11-28T17:00:00Z,2026-12-08T10:00:00Z,,false,true,,,,false,h_9117q,Chicago IL,US,13.0
+CAND-1018,Tessa Wright,twright@example.com,650-555-0118,People Operations Partner,G&A,Recruiter Screen,Active,Inbound Job Board,Devon Brooks,2026-12-05T16:00:00Z,2026-12-08T14:00:00Z,,false,true,,,,false,h_9118r,San Mateo CA,US,9.0
+CAND-1019,Alex Carter,acarter.dev99@example.com,917-555-0199,ML Compiler Engineer,Engineering,Application,Active,Inbound Job Board,Maya Lin,2026-12-07T08:00:00Z,2026-12-07T08:00:00Z,,false,false,,,,false,h_dup_deadbeef,Mountain View CA,RO,
+CAND-1020,Alec Karter,aleckarter.ml@example.com,917-555-0199,Systems Infrastructure Engineer,Engineering,Application,Active,Inbound Job Board,Devon Brooks,2026-12-07T09:15:00Z,2026-12-07T09:15:00Z,,false,false,,,,false,h_dup_deadbeef,San Jose CA,RO,
+CAND-1021,Samira Haddad,shaddad@example.com,408-555-0121,ASIC Verification Engineer,Silicon,Technical Screen,Rejected,Inbound Job Board,Maya Lin,2026-11-20T15:00:00Z,2026-11-29T18:00:00Z,2026-11-28T18:00:00Z,true,false,,,,false,h_9121u,San Jose CA,US,19.0
+CAND-1022,Trevor Hayes,thayes@example.com,303-555-0122,Supply Chain Analyst,Operations,Recruiter Screen,Rejected,Inbound Job Board,Devon Brooks,2026-11-21T16:00:00Z,2026-11-26T17:00:00Z,2026-11-25T17:00:00Z,true,false,,,,false,h_9122v,Boulder CO,US,21.0
+CAND-1023,Mei-Ling Wu,meiling.wu@example.com,650-555-0123,FPGA Prototyping Engineer,Silicon,Onsite Loop,Withdrawn,Outbound LinkedIn,Maya Lin,2026-11-18T14:00:00Z,2026-12-02T16:00:00Z,2026-12-01T18:00:00Z,true,false,,,,false,h_9123w,Taipei Taiwan,TW,14.0
+CAND-1024,Ethan Park,epark@example.com,415-555-0124,ML Systems Engineer,Engineering,Application,Rejected,Inbound Job Board,Maya Lin,2026-11-25T15:00:00Z,2026-11-27T15:00:00Z,,false,false,,,,false,h_9124x,Oakland CA,US,
+CAND-1025,Grace Lin,glin@example.com,650-555-0125,Technical Recruiter,G&A,Debrief,Active,Employee Referral,Devon Brooks,2026-11-27T15:00:00Z,2026-12-08T11:00:00Z,2026-12-08T09:00:00Z,true,false,,,,false,h_9125y,Mountain View CA,US,8.0
+CAND-1026,Noah Lindqvist,nlindqvist@example.com,206-555-0126,Compiler Optimization Engineer,Engineering,Technical Screen,Active,Outbound LinkedIn,Maya Lin,2026-12-02T17:00:00Z,2026-12-08T12:00:00Z,,false,true,,,,false,h_9126z,Seattle WA,US,10.0
+CAND-1027,Bianca Rossi,brossi@example.com,646-555-0127,Executive Operations Partner,G&A,Recruiter Screen,Active,Employee Referral,Devon Brooks,2026-12-04T15:00:00Z,2026-12-08T13:00:00Z,,false,true,,,,false,h_9127a,New York NY,US,7.0
+CAND-1028,Victor Mensah,vmensah@example.com,512-555-0128,Thermal & Packaging Engineer,Silicon,Application,Active,Inbound Career Site,Maya Lin,2026-12-08T10:00:00Z,2026-12-08T10:00:00Z,,false,false,,,,false,h_9128b,Austin TX,US,`;
+
+    const SAMPLE_INTERVIEWS = [
+      { id: "INT-01", candidate: "Gavin Brooks", role: "ML Compiler Engineer", interviewer: "Dr. Aris Thorne", team: "Compilers", intTz: "America/Los_Angeles", candTz: "America/Los_Angeles", startUtc: "2026-12-10T17:00:00Z", mins: 60, type: "Compiler Architecture", backup: "Linnea Park" },
+      { id: "INT-02", candidate: "Gavin Brooks", role: "ML Compiler Engineer", interviewer: "Mei-Hua Tsai", team: "Silicon Systems", intTz: "Asia/Taipei", candTz: "America/Los_Angeles", startUtc: "2026-12-11T01:00:00Z", mins: 45, type: "Hardware-Software Co-Design", backup: "David Osei" },
+      { id: "INT-03", candidate: "Gavin Brooks", role: "ML Compiler Engineer", interviewer: "David Osei", team: "Compilers", intTz: "America/New_York", candTz: "America/Los_Angeles", startUtc: "2026-12-10T19:15:00Z", mins: 60, type: "Live C++ / IR Coding", backup: "Linnea Park" },
+      { id: "INT-04", candidate: "Gavin Brooks", role: "ML Compiler Engineer", interviewer: "Sonia Kapoor", team: "Engineering Leadership", intTz: "America/Los_Angeles", candTz: "America/Los_Angeles", startUtc: "2026-12-10T20:30:00Z", mins: 45, type: "Hiring Manager Deep Dive", backup: "TBD" },
+      { id: "INT-05", candidate: "Lucas Meyer", role: "Hardware Bring-Up Engineer", interviewer: "Dr. Aris Thorne", team: "Compilers", intTz: "America/Los_Angeles", candTz: "America/Denver", startUtc: "2026-12-11T17:00:00Z", mins: 60, type: "Systems Integration", backup: "Linnea Park" },
+      { id: "INT-06", candidate: "Lucas Meyer", role: "Hardware Bring-Up Engineer", interviewer: "Mei-Hua Tsai", team: "Silicon Systems", intTz: "Asia/Taipei", candTz: "America/Denver", startUtc: "2026-12-11T01:30:00Z", mins: 60, type: "Board Bring-Up Lab", backup: "Rohan Iyer" },
+      { id: "INT-07", candidate: "Lucas Meyer", role: "Hardware Bring-Up Engineer", interviewer: "Rohan Iyer", team: "Silicon Systems", intTz: "Asia/Singapore", candTz: "America/Denver", startUtc: "2026-12-11T02:45:00Z", mins: 45, type: "Verification & Telemetry", backup: "Mei-Hua Tsai" },
+      { id: "INT-08", candidate: "Noah Lindqvist", role: "Compiler Optimization Engineer", interviewer: "Dr. Aris Thorne", team: "Compilers", intTz: "America/Los_Angeles", candTz: "America/Los_Angeles", startUtc: "2026-12-11T19:00:00Z", mins: 60, type: "Graph Lowering Screen", backup: "Linnea Park" },
+      { id: "INT-09", candidate: "Rachel Kim", role: "RTL Design Engineer", interviewer: "Dr. Aris Thorne", team: "Compilers", intTz: "America/Los_Angeles", candTz: "America/Los_Angeles", startUtc: "2026-12-12T18:00:00Z", mins: 60, type: "Microarchitecture Review", backup: "David Osei" },
+      { id: "INT-10", candidate: "Omar Farooq", role: "Distributed Training Engineer", interviewer: "Dr. Aris Thorne", team: "Compilers", intTz: "America/Los_Angeles", candTz: "America/Los_Angeles", startUtc: "2026-12-12T20:00:00Z", mins: 60, type: "Collectives & Performance", backup: "Linnea Park" },
+      { id: "INT-11", candidate: "Bianca Rossi", role: "Executive Operations Partner", interviewer: "Sonia Kapoor", team: "Engineering Leadership", intTz: "America/Los_Angeles", candTz: "America/New_York", startUtc: "2026-12-11T18:00:00Z", mins: 45, type: "Stakeholder Alignment", backup: "TBD" },
+      { id: "INT-12", candidate: "Tessa Wright", role: "People Operations Partner", interviewer: "Linnea Park", team: "Compilers", intTz: "America/Los_Angeles", candTz: "America/Los_Angeles", startUtc: "2026-12-12T17:00:00Z", mins: 45, type: "Cross-Functional Ops", backup: "David Osei" },
+    ];
+
+    let state = { records: [], filterSev: "ALL", cap: 4.0, selectedCandidate: "Gavin Brooks", refNow: REF_NOW };
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+      return lines.slice(1).filter(Boolean).map((line, i) => {
+        const vals = line.split(",").map(v => v.trim());
+        const row = {};
+        headers.forEach((h, idx) => row[h] = vals[idx] || "");
+        return {
+          candidate_id: row.candidate_id || row.id || `CAND-${i+1}`,
+          candidate_name: row.candidate_name || row.name || "Unknown",
+          email: (row.email || "").toLowerCase(),
+          phone: row.phone || "",
+          role: row.role || row.job_title || "Unassigned",
+          department: row.department || row.team || "General",
+          stage: row.stage || row.current_stage || "Application",
+          status: row.status || "Active",
+          source: row.source || row.source_channel || "",
+          recruiter: row.recruiter || row.owner || "",
+          applied_at: row.applied_at ? new Date(row.applied_at) : null,
+          stage_entered_at: row.stage_entered_at ? new Date(row.stage_entered_at) : null,
+          last_interview_at: row.last_interview_at ? new Date(row.last_interview_at) : null,
+          scorecard_submitted: ["true","1","yes"].includes((row.scorecard_submitted || "").toLowerCase()),
+          scheduled_interview: ["true","1","yes"].includes((row.scheduled_interview || "").toLowerCase()),
+          offer_extended_at: row.offer_extended_at ? new Date(row.offer_extended_at) : null,
+          offer_accepted: row.offer_accepted === "" ? null : ["true","1","yes"].includes(row.offer_accepted.toLowerCase()),
+          started_day_one: row.started_day_one === "" ? null : ["true","1","yes"].includes(row.started_day_one.toLowerCase()),
+          preboarding_complete: ["true","1","yes"].includes((row.preboarding_complete || "").toLowerCase()),
+          resume_hash: row.resume_hash || "",
+          candidate_location: row.candidate_location || row.location || "",
+          ip_country: (row.ip_country || "").toUpperCase(),
+          tts_hrs: row.time_to_schedule_hrs ? parseFloat(row.time_to_schedule_hrs) : null,
+        };
+      });
+    }
+
+    const hrsSince = (dt, now) => dt ? Math.max(0, Math.round(((now - dt) / 36e5) * 10) / 10) : null;
+    const median = arr => { if (!arr.length) return null; const s = [...arr].sort((a,b)=>a-b); const m = Math.floor(s.length/2); return Math.round((s.length%2 ? s[m] : (s[m-1]+s[m])/2)*10)/10; };
+
+    function runAudit(records, now) {
+      const findings = [];
+      const active = records.filter(r => r.status.toLowerCase() === "active");
+      const byHash = {}, byPhone = {};
+      records.forEach(r => {
+        if (r.resume_hash) (byHash[r.resume_hash] ||= []).push(r);
+        const d = r.phone.replace(/\D/g, "");
+        if (d.length >= 10) (byPhone[d.slice(-10)] ||= []).push(r);
+      });
+      Object.entries(byHash).forEach(([h, grp]) => {
+        const emails = [...new Set(grp.map(x => x.email).filter(Boolean))];
+        if (grp.length > 1 && emails.length > 1) {
+          grp.forEach(g => findings.push({
+            severity: "FRAUD_FLAG", category: "Duplicate Resume Hash", candidate: g.candidate_name,
+            role: g.role, stage: g.stage, owner: g.recruiter || "Unassigned", hours: hrsSince(g.applied_at, now),
+            detail: `Resume hash ${h.slice(0,10)} reused across ${emails.length} distinct emails (${emails.join(", ")}).`,
+            action: "Hold scheduling and verify identity prior to technical panel."
+          }));
+        }
+      });
+      Object.entries(byPhone).forEach(([d, grp]) => {
+        const names = [...new Set(grp.map(x => x.candidate_name.toLowerCase()))];
+        if (names.length > 1) {
+          grp.forEach(g => findings.push({
+            severity: "FRAUD_FLAG", category: "Shared Phone Across Identities", candidate: g.candidate_name,
+            role: g.role, stage: g.stage, owner: g.recruiter || "Unassigned", hours: hrsSince(g.applied_at, now),
+            detail: `Phone ending ${d.slice(-4)} appears across ${names.length} distinct candidate names.`,
+            action: "Trigger live-video identity checkpoint before advancing."
+          }));
+        }
+      });
+      active.forEach(r => {
+        const stH = hrsSince(r.stage_entered_at, now);
+        const intH = hrsSince(r.last_interview_at, now);
+        const looksUS = US_TOKENS.some(t => r.candidate_location.toLowerCase().includes(t));
+        if (r.ip_country && looksUS && r.ip_country !== "US") {
+          findings.push({
+            severity: "FRAUD_FLAG", category: "Location / IP Country Mismatch", candidate: r.candidate_name,
+            role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: hrsSince(r.applied_at, now),
+            detail: `Stated '${r.candidate_location}' conflicts with IP country '${r.ip_country}'.`,
+            action: "Route to manual triage lane and confirm US location on video screen."
+          });
+        }
+        if (!r.recruiter) findings.push({ severity: "HYGIENE", category: "Missing Recruiter Owner", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: "Unassigned", hours: stH, detail: "No assigned owner in ATS.", action: "Assign coordinator/recruiter immediately." });
+        if (!r.source) findings.push({ severity: "HYGIENE", category: "Missing Source Attribution", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: stH, detail: "Blank source tag degrades channel ROI metrics.", action: "Backfill source tag in ATS." });
+        if (["Recruiter Screen","Technical Screen","Onsite Loop"].includes(r.stage) && !r.scheduled_interview && !r.last_interview_at && stH > 24) {
+          findings.push({ severity: stH >= 48 ? "CRITICAL" : "WARNING", category: "Unscheduled Interview SLA", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: stH, detail: `In ${r.stage} for ${stH}h without scheduled slot (SLA: 24h).`, action: "Send scheduling link or propose 3 slots today." });
+        }
+        if (r.last_interview_at && !r.scorecard_submitted && intH > 24) {
+          findings.push({ severity: intH >= 48 ? "CRITICAL" : "WARNING", category: "Overdue Scorecard", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: intH, detail: `Interview ended ${intH}h ago with no submitted scorecard.`, action: "Ping interviewer on Slack with direct scorecard link." });
+        }
+        if (r.stage === "Debrief" && stH > 48) findings.push({ severity: "CRITICAL", category: "Stalled Debrief", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: stH, detail: `Waiting in Debrief for ${stH}h (SLA: 48h).`, action: "Book 20-min decision sync + update candidate." });
+        if (r.stage === "Offer" && stH > 72) findings.push({ severity: "CRITICAL", category: "Offer Approval Delay", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: stH, detail: `Offer open ${stH}h — competing-offer risk.`, action: "Escalate exec/comp sign-off and lock closing call." });
+        if (r.stage === "Accepted" && !r.preboarding_complete && stH > 48) findings.push({ severity: "WARNING", category: "Pre-Boarding Gap", candidate: r.candidate_name, role: r.role, stage: r.stage, owner: r.recruiter || "Unassigned", hours: stH, detail: `Accepted ${stH}h ago with incomplete pre-boarding.`, action: "Complete background check & send Day-1 schedule." });
+      });
+      const rank = { CRITICAL: 0, FRAUD_FLAG: 1, WARNING: 2, HYGIENE: 3 };
+      findings.sort((a,b) => (rank[a.severity]-rank[b.severity]) || ((b.hours||0)-(a.hours||0)));
+      const counts = { CRITICAL:0, FRAUD_FLAG:0, WARNING:0, HYGIENE:0 };
+      findings.forEach(f => counts[f.severity]++);
+      const penalty = (counts.CRITICAL*7.5 + counts.WARNING*3.5 + counts.HYGIENE*2.5 + counts.FRAUD_FLAG*2.0) / (Math.max(1, active.length)/12);
+      return { score: Math.max(0, Math.min(100, Math.round((100 - penalty)*10)/10)), activeCount: active.length, counts, findings };
+    }
+
+    function runMetrics(records) {
+      const reached = Object.fromEntries(STAGES.map(s => [s, 0]));
+      records.forEach(r => {
+        const idx = Math.max(0, STAGES.indexOf(r.stage));
+        for (let i = 0; i <= idx; i++) reached[STAGES[i]]++;
+      });
+      const funnel = STAGES.map((s, i) => ({
+        stage: s, count: reached[s],
+        pct: i === 0 ? 100 : (reached[STAGES[i-1]] ? Math.round((reached[s]/reached[STAGES[i-1]])*1000)/10 : 0)
+      }));
+      const tts = records.map(r => r.tts_hrs).filter(v => v !== null);
+      const ttf = records.filter(r => r.applied_at && r.offer_extended_at && r.offer_accepted === true).map(r => (r.offer_extended_at - r.applied_at)/864e5);
+      const decOffers = records.filter(r => r.offer_accepted !== null);
+      const accOffers = decOffers.filter(r => r.offer_accepted === true);
+      const starts = records.filter(r => r.started_day_one !== null);
+      const showed = starts.filter(r => r.started_day_one === true);
+      const srcMap = {};
+      let hires = 0, passiveHires = 0;
+      records.forEach(r => {
+        const k = r.source || "Unknown";
+        srcMap[k] ||= { source: k, apps: 0, onsite: 0, hires: 0 };
+        srcMap[k].apps++;
+        if (STAGES.indexOf(r.stage) >= STAGES.indexOf("Onsite Loop")) srcMap[k].onsite++;
+        if (r.offer_accepted === true || ["Accepted","Started"].includes(r.stage)) {
+          srcMap[k].hires++; hires++;
+          if (PASSIVE_TOKENS.some(t => k.toLowerCase().includes(t))) passiveHires++;
+        }
+      });
+      const sources = Object.values(srcMap).sort((a,b) => (b.hires-a.hires) || (b.apps-a.apps));
+      return {
+        total: records.length,
+        active: records.filter(r => r.status.toLowerCase() === "active").length,
+        hires,
+        medTts: median(tts),
+        medTtf: median(ttf),
+        offerAcc: decOffers.length ? Math.round((accOffers.length/decOffers.length)*1000)/10 : null,
+        showRate: starts.length ? Math.round((showed.length/starts.length)*1000)/10 : null,
+        passivePct: hires ? Math.round((passiveHires/hires)*1000)/10 : null,
+        funnel, sources
+      };
+    }
+
+    function runLoad(cap) {
+      const map = {};
+      SAMPLE_INTERVIEWS.forEach(s => {
+        map[s.interviewer] ||= { name: s.interviewer, team: s.team, tz: s.intTz, count: 0, mins: 0, backups: new Set() };
+        map[s.interviewer].count++;
+        map[s.interviewer].mins += s.mins;
+        if (s.backup && s.backup !== "TBD") map[s.interviewer].backups.add(s.backup);
+      });
+      const panelists = Object.values(map).map(p => {
+        const hrs = Math.round((p.mins/60)*100)/100;
+        return { ...p, hrs, status: hrs > cap ? "OVERLOADED" : (hrs >= cap*0.75 ? "NEAR_CAP" : "HEALTHY"), backups: [...p.backups] };
+      }).sort((a,b) => b.hrs - a.hrs);
+      const recs = [];
+      panelists.filter(p => p.status === "OVERLOADED").forEach(p => {
+        const alt = panelists.filter(x => x.team === p.team && x.name !== p.name && x.hrs < cap).sort((a,b)=>a.hrs-b.hrs)[0];
+        if (alt) recs.push(`Rebalance ${p.name} (${p.hrs}h / ${p.count} loops) → shift 1–2 ${p.team} sessions to ${alt.name} (${alt.hrs}h).`);
+      });
+      return { panelists, recs };
+    }
+
+    function fmtTz(iso, tz) {
+      return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
+    }
+
+    function render() {
+      const audit = runAudit(state.records, state.refNow);
+      const m = runMetrics(state.records);
+      const load = runLoad(state.cap);
+
+      // KPIs
+      const kpis = [
+        { l: "ATS Hygiene Score", v: `${audit.score}/100`, s: `${audit.counts.CRITICAL} critical · ${audit.counts.FRAUD_FLAG} fraud flags`, c: audit.score >= 75 ? "var(--ok)" : "var(--warn)" },
+        { l: "Active Pipeline", v: m.active, s: `of ${m.total} total tracked`, c: "var(--accent)" },
+        { l: "Median Time-to-Schedule", v: m.medTts ? `${m.medTts}h` : "—", s: "Target SLA: ≤24h", c: "var(--ok)" },
+        { l: "Median Time-to-Fill", v: m.medTtf ? `${m.medTtf}d` : "—", s: "Applied → Offer Extended", c: "var(--text)" },
+        { l: "Offer Acceptance", v: m.offerAcc !== null ? `${m.offerAcc}%` : "—", s: `Day-1 Show Rate: ${m.showRate ?? "—"}%`, c: "var(--ok)" },
+        { l: "Passive & Referral Hires", v: m.passivePct !== null ? `${m.passivePct}%` : "—", s: `${m.hires} accepted/started`, c: "var(--accent)" },
+      ];
+      document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+        <div class="card">
+          <div class="kpi-label">${k.l}</div>
+          <div class="kpi-val" style="color:${k.c}">${k.v}</div>
+          <div class="kpi-sub">${k.s}</div>
+        </div>`).join("");
+
+      // Funnel
+      const maxF = Math.max(1, m.funnel[0]?.count || 1);
+      document.getElementById("funnelBars").innerHTML = m.funnel.map(r => `
+        <div class="bar-row">
+          <div class="bar-head"><span><strong>${r.stage}</strong></span><span>${r.count} (${r.pct}% pass-through)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.count/maxF)*100}%"></div></div>
+        </div>`).join("");
+
+      // Sources
+      document.getElementById("sourceBody").innerHTML = m.sources.map(s => `
+        <tr><td><strong>${s.source}</strong></td><td>${s.apps}</td><td>${s.onsite}</td><td>${s.hires}</td><td>${s.apps ? Math.round((s.hires/s.apps)*1000)/10 : 0}%</td></tr>`).join("");
+
+      // Findings
+      const filtered = state.filterSev === "ALL" ? audit.findings : audit.findings.filter(f => f.severity === state.filterSev);
+      document.getElementById("findingsList").innerHTML = filtered.length ? filtered.map(f => `
+        <div class="finding">
+          <div class="finding-top">
+            <div><span class="pill pill-${f.severity}">${f.severity}</span> <strong style="margin-left:6px;">${f.candidate}</strong> · ${f.role} (${f.stage})</div>
+            <span style="font-size:12px;color:var(--muted);">Owner: ${f.owner}${f.hours !== null ? ` · ${f.hours}h` : ""}</span>
+          </div>
+          <div class="finding-detail">${f.category}: ${f.detail}</div>
+          <div class="finding-action">→ ${f.action}</div>
+        </div>`).join("") : `<p style="color:var(--ok);">Zero findings in this filter.</p>`;
+
+      // Load
+      document.getElementById("capVal").textContent = `${state.cap.toFixed(1)}h`;
+      document.getElementById("loadBars").innerHTML = load.panelists.map(p => `
+        <div class="bar-row">
+          <div class="bar-head">
+            <span><strong>${p.name}</strong> <span style="color:var(--muted);">(${p.team})</span></span>
+            <span><span class="pill pill-${p.status}">${p.hrs}h / ${p.count} loops</span></span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,(p.hrs/6)*100)}%;background:${p.status==='OVERLOADED'?'var(--crit)':p.status==='NEAR_CAP'?'var(--warn)':'var(--ok)'}"></div></div>
+        </div>`).join("");
+      document.getElementById("rebalanceBox").innerHTML = load.recs.length
+        ? `<strong>Rebalance Recommendations:</strong><br/>${load.recs.map(x => `• ${x}`).join("<br/>")}`
+        : `<strong>All panelists are within the ${state.cap.toFixed(1)}h weekly cap.</strong>`;
+
+      // Multi-TZ Itinerary
+      const cands = [...new Set(SAMPLE_INTERVIEWS.map(s => s.candidate))];
+      const sel = document.getElementById("candSelect");
+      if (!sel.options.length) sel.innerHTML = cands.map(c => `<option value="${c}">${c}</option>`).join("");
+      sel.value = state.selectedCandidate;
+      const sessions = SAMPLE_INTERVIEWS.filter(s => s.candidate === state.selectedCandidate).sort((a,b) => new Date(a.startUtc) - new Date(b.startUtc));
+      document.getElementById("itineraryTable").innerHTML = sessions.map(s => `
+        <tr>
+          <td>${fmtTz(s.startUtc, s.candTz)} (${s.mins}m)</td>
+          <td><strong>${s.type}</strong><br/><span style="color:var(--muted);font-size:12px;">${s.interviewer}</span></td>
+          <td>${fmtTz(s.startUtc, s.intTz)}</td>
+          <td>${s.backup}</td>
+        </tr>`).join("");
+
+      // Digest & Itinerary text
+      const digestTxt = [
+        "# Weekly Recruiting Operations & Pipeline Health Digest",
+        `ATS Hygiene Score: ${audit.score}/100 | Active Pipeline: ${m.active}/${m.total}`,
+        `Median Time-to-Schedule: ${m.medTts ?? "—"}h | Median Time-to-Fill: ${m.medTtf ?? "—"}d`,
+        `Offer Acceptance: ${m.offerAcc ?? "—"}% | Day-1 Show Rate: ${m.showRate ?? "—"}% | Passive/Referral Hires: ${m.passivePct ?? "—"}%`,
+        "",
+        `## Priority Queue (${audit.counts.CRITICAL} Critical · ${audit.counts.FRAUD_FLAG} Fraud · ${audit.counts.WARNING} Warning · ${audit.counts.HYGIENE} Hygiene)`,
+        ...audit.findings.slice(0, 6).map(f => `- [${f.severity}] ${f.candidate} (${f.role} — ${f.stage}): ${f.detail} Action: ${f.action}`),
+        "",
+        "## Interviewer Load Balance",
+        ...(load.recs.length ? load.recs.map(r => `- ${r}`) : ["- All panelists within weekly hour cap."])
+      ].join("\n");
+      document.getElementById("digestOutput").textContent = digestTxt;
+
+      const itinTxt = [
+        `# Candidate Interview Itinerary — ${state.selectedCandidate} (${sessions[0]?.role || ""})`,
+        "",
+        ...sessions.map(s => `- ${fmtTz(s.startUtc, s.candTz)} (${s.mins}m) | ${s.type} with ${s.interviewer} [${fmtTz(s.startUtc, s.intTz)}] | Backup: ${s.backup}`),
+        "",
+        "Pre-Loop Coordinator Checklist:",
+        "[ ] Calendar invites & video links verified 24h prior",
+        "[ ] Scorecards & interview rubric attached in ATS",
+        "[ ] Backup panelists notified; debrief booked within 24h"
+      ].join("\n");
+      document.getElementById("itinOutput").textContent = itinTxt;
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["overview","audit","load","digest"].forEach(id => document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== btn.dataset.tab));
+    }));
+    document.querySelectorAll(".filter-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("btn-primary"));
+      btn.classList.add("btn-primary");
+      state.filterSev = btn.dataset.sev;
+      render();
+    }));
+    document.getElementById("capSlider").addEventListener("input", e => { state.cap = parseFloat(e.target.value); render(); });
+    document.getElementById("candSelect").addEventListener("change", e => { state.selectedCandidate = e.target.value; render(); });
+    document.getElementById("csvUpload").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.records = parseCSV(ev.target.result);
+        state.refNow = new Date();
+        document.getElementById("datasetLabel").textContent = `Dataset: ${file.name} (${state.records.length} rows)`;
+        render();
+      };
+      reader.readAsText(file);
+    });
+    document.getElementById("resetSample").addEventListener("click", () => {
+      state.records = parseCSV(SAMPLE_CSV);
+      state.refNow = REF_NOW;
+      document.getElementById("datasetLabel").textContent = "Dataset: Scale-Up Sample (Snapshot 2026-12-08 22:00 UTC)";
+      render();
+    });
+    const copyText = (id, btn) => {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+      const orig = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => btn.textContent = orig, 1400);
+    };
+    document.getElementById("copyDigestBtn").addEventListener("click", e => copyText("digestOutput", e.target));
+    document.getElementById("copyDigestTop").addEventListener("click", e => copyText("digestOutput", e.target));
+    document.getElementById("copyItinBtn").addEventListener("click", e => copyText("itinOutput", e.target));
+
+    state.records = parseCSV(SAMPLE_CSV);
+    render();
+  </script>
+</body>
+</html>

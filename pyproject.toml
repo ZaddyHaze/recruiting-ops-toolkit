@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recruiting-ops-toolkit"
+version = "1.0.0"
+description = "ATS pipeline hygiene auditor, SLA breach detector, interviewer load balancer, and weekly recruiting ops digest generator."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Travis Hergenreder", email = "travisherg@gmail.com" }]
+
+[project.scripts]
+recruiting-ops = "recruiting_ops.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
